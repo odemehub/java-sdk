@@ -262,6 +262,37 @@ public final class Client {
     }
 
     /**
+     * Send a sale to one of the team's POS devices. The answer comes at once
+     * with the sale queued, usually {@code pending}; the device waits up to
+     * a minute for the card, and {@code retrievePOSSales} or the
+     * {@code pos_sale.*} webhooks say how it ended. The same reference is
+     * never rung up twice: sent again, the sale comes back, carries on, or
+     * starts over, as {@code request.CreatePOSSale} says.
+     */
+    public com.odemehub.response.POSSaleDetails createPOSSale(com.odemehub.request.CreatePOSSale posSale) {
+        return com.odemehub.response.POSSaleDetails.fromBody(send(posSale));
+    }
+
+    /**
+     * POS sales as they stand — the ones sent through the gateway and the
+     * Shopify POS sales rung up on the team's devices — a page at a time,
+     * oldest first.
+     */
+    public com.odemehub.response.POSSaleList retrievePOSSales(com.odemehub.request.RetrievePOSSales posSales) {
+        return com.odemehub.response.POSSaleList.fromBody(send(posSales));
+    }
+
+    /**
+     * Give up on a sale sent through the gateway that failed. A step the
+     * device turns down comes back as an unsuccessful result rather than
+     * being thrown, and the sale is as it was. A split sale gives its cards
+     * back one call at a time: call again while it is still {@code failed}.
+     */
+    public com.odemehub.response.POSSaleDetails cancelPOSSale(com.odemehub.request.CancelPOSSale posSale) {
+        return com.odemehub.response.POSSaleDetails.fromBody(send(posSale));
+    }
+
+    /**
      * The providers a payment account may be added for, each with the
      * settings it asks for. Open only on a team a partner opened, like every
      * endpoint down to {@code createLogo}; any other team is turned away with

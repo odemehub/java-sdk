@@ -6,16 +6,17 @@ import com.odemehub.enums.WebhookEvent;
 /**
  * A word the gateway sent about something of the merchant's: an order
  * paid, a link paid, a subscription's state changed, a payment finished,
- * money given back. It goes to the addresses the team set for the event
- * under Webhook in the panel, as plain JSON signed the way every answer is.
+ * money given back, a POS sale ended. It goes to the addresses the team set
+ * for the event under Webhook in the panel, as plain JSON signed the way
+ * every answer is.
  *
  * <p>It is a notification, never the answer. It names the thing by token —
  * with the payer's payment at it for a link, and the payment beside it when
  * money moved — and nothing else; ask the gateway what became of it
  * ({@code retrieveOrders}, {@code retrievePaymentLinks},
  * {@code retrieveLinkPayments}, {@code retrieveSubscriptions},
- * {@code retrievePayments}) and act on that. A word may arrive more than
- * once; the id tells the copies apart.
+ * {@code retrievePayments}, {@code retrievePOSSales}) and act on that. A
+ * word may arrive more than once; the id tells the copies apart.
  */
 public final class Webhook {
 
@@ -27,6 +28,7 @@ public final class Webhook {
     private final String linkPaymentToken;
     private final String subscriptionToken;
     private final String transactionToken;
+    private final String posSaleToken;
 
     private Webhook(JsonNode body) {
         this.id = Read.string(body.path("id"));
@@ -37,6 +39,7 @@ public final class Webhook {
         this.linkPaymentToken = Read.optionalString(body.path("link_payment").path("token"));
         this.subscriptionToken = Read.optionalString(body.path("subscription").path("token"));
         this.transactionToken = Read.optionalString(body.path("transaction").path("token"));
+        this.posSaleToken = Read.optionalString(body.path("pos_sale").path("token"));
     }
 
     public static Webhook fromBody(JsonNode body) {
@@ -88,9 +91,14 @@ public final class Webhook {
         return transactionToken;
     }
 
+    /** The POS sale, for the {@code pos_sale.*} events. */
+    public String getPosSaleToken() {
+        return posSaleToken;
+    }
+
     @Override
     public String toString() {
         return "Webhook[id=" + id + ", event=" + event + ", orderToken=" + orderToken + ", paymentLinkToken=" + paymentLinkToken
-            + ", linkPaymentToken=" + linkPaymentToken + ", subscriptionToken=" + subscriptionToken + ", transactionToken=" + transactionToken + "]";
+            + ", linkPaymentToken=" + linkPaymentToken + ", subscriptionToken=" + subscriptionToken + ", transactionToken=" + transactionToken + ", posSaleToken=" + posSaleToken + "]";
     }
 }

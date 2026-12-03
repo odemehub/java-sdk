@@ -68,7 +68,7 @@ public final class CreateTeam extends Message {
          * The modules the team starts with, as the gateway writes them:
          * {@code api}, {@code orders}, {@code subscription},
          * {@code payment_links}, {@code saved_cards},
-         * {@code bank_transactions}.
+         * {@code bank_transactions}, {@code pos}.
          */
         public Builder modules(List<String> modules) {
             this.modules = modules;

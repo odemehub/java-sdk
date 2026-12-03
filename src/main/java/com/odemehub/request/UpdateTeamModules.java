@@ -21,7 +21,8 @@ public final class UpdateTeamModules extends Message {
      * @param modules Every module the team is to have on, as the gateway
      *                writes them: {@code api}, {@code orders},
      *                {@code subscription}, {@code payment_links},
-     *                {@code saved_cards}, {@code bank_transactions}.
+     *                {@code saved_cards}, {@code bank_transactions},
+     *                {@code pos}.
      */
     public UpdateTeamModules(String slug, List<String> modules) {
         this.slug = Fields.required(slug, "slug");
