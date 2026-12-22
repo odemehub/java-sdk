@@ -20,6 +20,7 @@ public final class Address {
     private final String companyTitle;
     private final String taxNumber;
     private final String taxOffice;
+    private final String postalCode;
 
     private Address(JsonNode address) {
         this.firstname = Read.optionalString(address.path("firstname"));
@@ -33,6 +34,7 @@ public final class Address {
         this.companyTitle = Read.optionalString(address.path("company_title"));
         this.taxNumber = Read.optionalString(address.path("tax_number"));
         this.taxOffice = Read.optionalString(address.path("tax_office"));
+        this.postalCode = Read.optionalString(address.path("postal_code"));
     }
 
     public static Address fromBody(JsonNode address) {
@@ -88,6 +90,11 @@ public final class Address {
 
     public String getTaxOffice() {
         return taxOffice;
+    }
+
+    /** Null when none was given. */
+    public String getPostalCode() {
+        return postalCode;
     }
 
     @Override

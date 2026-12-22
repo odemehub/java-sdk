@@ -16,14 +16,14 @@ Maven:
 <dependency>
     <groupId>com.odemehub</groupId>
     <artifactId>java-sdk</artifactId>
-    <version>1.0.9</version>
+    <version>1.0.10</version>
 </dependency>
 ```
 
 Gradle:
 
 ```groovy
-implementation 'com.odemehub:java-sdk:1.0.9'
+implementation 'com.odemehub:java-sdk:1.0.10'
 ```
 
 ## Yapılandırma
@@ -142,9 +142,9 @@ Customer orderCustomer = Customer.builder()              // sipariş ve abonelik
     .build();
 ```
 
-- **Ödeme ve kart saklama:** fatura adresinin sekiz alanı da zorunludur; teslimat adresi gönderilmez (`PaymentCustomer` onu taşımaz). Referans, kart saklayan ya da kayıtlı kartla yapılan ödemede ve kart saklamada zorunludur.
+- **Ödeme ve kart saklama:** fatura adresinin kişi alanları zorunludur (Türkiye dışında `district` ve her yerde `postalCode` isteğe bağlı; yurt dışında `province` şehirdir, `district` eyalet / bölge); teslimat adresi gönderilmez (`PaymentCustomer` onu taşımaz). Referans, kart saklayan ya da kayıtlı kartla yapılan ödemede ve kart saklamada zorunludur.
 - **Varsayılan Ödeyen:** panelde **Ödeme Ayarları → Varsayılan Ödeyen** açıksa fatura adresinin alanlarını eksik bırakabilir, `billingAddress`'i hiç vermeyebilirsiniz; ödemede `customer(...)` da verilmeyebilir (kart saklamada referans yine zorunludur). Eksikler sağlayıcıya varsayılan ödeyenden gider, müşteri kaydına gitmez. SDK bunu denetlemez: ayar kapalıyken eksik adresi geçit `ValidationException` ile reddeder.
-- **Sipariş ve abonelik:** elinizde ne varsa onu gönderin; ödeme sayfası eksikleri müşteriye sorar. Teslimat adresi yalnızca sekiz kişi alanını alır: `companyTitle`, `taxNumber` ya da `taxOffice` verilmiş bir `shippingAddress` `ValidationException` (422) alır; şirket bilgisi fatura adresinde gönderilir. Abonelikte referans zorunludur; siparişte referans verilmezse ödeyen müşteri listenize yazılmaz.
+- **Sipariş ve abonelik:** elinizde ne varsa onu gönderin; ödeme sayfası eksikleri müşteriye sorar. Teslimat adresi yalnızca kişi alanlarını (posta kodu dahil) alır: `companyTitle`, `taxNumber` ya da `taxOffice` verilmiş bir `shippingAddress` `ValidationException` (422) alır; şirket bilgisi fatura adresinde gönderilir. Abonelikte referans zorunludur; siparişte referans verilmezse ödeyen müşteri listenize yazılmaz.
 - **Müşteri listesi:** referans gönderdiğiniz ödeme başarılı olunca geçit müşteriyi o referansla çalışma alanınızın müşteri listesine yazar ya da günceller; başarısız ödeme müşteriye dokunmaz. Referanssız ödeme yine alınır ama müşteri kaydedilmez ve kart saklanamaz. Saklanan kart müşteriye bağlanır; müşterinin son ödeme yaptığı kart varsayılan kartı olur.
 
 ## Karttan doğrudan çekim
@@ -967,6 +967,10 @@ partner.deleteTeam(new DeleteTeam(team.getSlug()));   // her şeyiyle, geri dön
 - Logo base64 olarak gönderilir (JPG, PNG ya da WEBP; en fazla 2 MB ve 3000 piksel); dönen adres `updateCheckoutDesign`'da `logo` olarak verilmeden hiçbir yerde görünmez.
 - İş ortağı yalnız `api`, `orders`, `subscription`, `payment_links`, `saved_cards`, `bank_transactions` ve `pos` modüllerini açıp kapatabilir; diğerleri `ValidationException` (422) alır, çalışma alanında açıksa olduğu gibi kalır. Sandbox'ta her çalışma alanı bütün modüller açık başlar ve `updateTeamModules` `ForbiddenException` (403) alır.
 - Başka bir iş ortağının ya da var olmayan bir çalışma alanının numarası `NotFoundException` (404) alır.
+
+## 1.0.10'daki değişiklikler
+
+- **Posta kodu:** `request.Address.Builder#postalCode` ve `response.Address#getPostalCode` eklendi (`postal_code`); her ülkede isteğe bağlı. Türkiye dışında (`country` `TR` değilse) `district` (eyalet / bölge) de isteğe bağlıdır, `province` şehirdir. Kırıcı değişiklik yok.
 
 ## 1.0.9'daki değişiklikler
 

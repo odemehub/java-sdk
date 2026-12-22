@@ -4,14 +4,17 @@ import java.util.Map;
 
 /**
  * Where a customer is billed, or where the goods go. A payment and a kept
- * card need the whole of the eight person fields on the billing address,
- * unless the team fills what is left out from its default payer (Varsayılan
+ * card need the person fields on the billing address, unless the team fills what is left out from its default payer (Varsayılan
  * Ödeyen); an order or a subscription takes whatever is known and asks the
  * payer for the rest on the checkout page.
  *
  * <p>The three company fields belong on the billing address only, and
  * always together: the gateway turns down an address that names one of them
  * without the others, and a shipping address that names any of them.
+ *
+ * <p>Outside Türkiye ({@code country} other than {@code TR}) the province is
+ * the city, the district is the state or region and may be left out, and so
+ * may the postal code anywhere.
  */
 public final class Address {
 
@@ -23,6 +26,7 @@ public final class Address {
     private final String district;
     private final String province;
     private final String country;
+    private final String postalCode;
     private final String companyTitle;
     private final String taxNumber;
     private final String taxOffice;
@@ -36,6 +40,7 @@ public final class Address {
         this.district = builder.district;
         this.province = builder.province;
         this.country = builder.country;
+        this.postalCode = builder.postalCode;
         this.companyTitle = builder.companyTitle;
         this.taxNumber = builder.taxNumber;
         this.taxOffice = builder.taxOffice;
@@ -55,6 +60,7 @@ public final class Address {
             "district", district,
             "province", province,
             "country", country,
+            "postal_code", postalCode,
             "company_title", companyTitle,
             "tax_number", taxNumber,
             "tax_office", taxOffice
@@ -71,6 +77,7 @@ public final class Address {
         private String district;
         private String province;
         private String country;
+        private String postalCode;
         private String companyTitle;
         private String taxNumber;
         private String taxOffice;
@@ -116,6 +123,12 @@ public final class Address {
 
         public Builder country(String country) {
             this.country = country;
+            return this;
+        }
+
+        /** Optional everywhere; asked of a customer abroad. */
+        public Builder postalCode(String postalCode) {
+            this.postalCode = postalCode;
             return this;
         }
 
