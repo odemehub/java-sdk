@@ -1,6 +1,7 @@
 package com.odemehub.response;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.odemehub.enums.CardScheme;
 import com.odemehub.enums.Currency;
 import com.odemehub.enums.POSPaymentType;
 import com.odemehub.enums.POSSaleStatus;
@@ -26,6 +27,8 @@ public final class POSSale {
     private final POSSaleDevice posDevice;
     private final String receiptNo;
     private final String authorizationCode;
+    private final CardScheme scheme;
+    private final String lastFourDigit;
     private final String errorCode;
     private final String errorMessage;
     private final boolean isTest;
@@ -45,6 +48,8 @@ public final class POSSale {
         this.posDevice = POSSaleDevice.in(posSale.path("pos_device"));
         this.receiptNo = Read.nonEmptyString(posSale.path("receipt_no"));
         this.authorizationCode = Read.nonEmptyString(posSale.path("authorization_code"));
+        this.scheme = CardScheme.from(Read.optionalString(posSale.path("scheme")));
+        this.lastFourDigit = Read.nonEmptyString(posSale.path("last_four_digit"));
         this.errorCode = Read.nonEmptyString(posSale.path("error_code"));
         this.errorMessage = Read.nonEmptyString(posSale.path("error_message"));
         this.isTest = Read.bool(posSale.path("is_test"));
@@ -63,7 +68,7 @@ public final class POSSale {
         return Read.object(posSale) == null ? null : new POSSale(posSale);
     }
 
-    /** The sale's token in the gateway; name it to ask after it or cancel it. */
+    /** The sale's token in the gateway; name it to ask after it or give up on it. */
     public String getToken() {
         return token;
     }
@@ -120,6 +125,16 @@ public final class POSSale {
     /** The bank's authorization code for a card sale; null otherwise. */
     public String getAuthorizationCode() {
         return authorizationCode;
+    }
+
+    /** The scheme of the card the sale was paid with; null until it is paid, or when the device does not say. */
+    public CardScheme getScheme() {
+        return scheme;
+    }
+
+    /** The last four digits of that card, the same way. */
+    public String getLastFourDigit() {
+        return lastFourDigit;
     }
 
     /** The device's code for why the sale stopped: "ERR_NO_PAPER"; null when it did not. */

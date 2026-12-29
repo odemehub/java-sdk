@@ -3,7 +3,7 @@ package com.odemehub.enums;
 /**
  * What a webhook says happened. The first part is what it is about —
  * {@code order}, {@code payment_link}, {@code subscription},
- * {@code transaction}, {@code pos_sale} — and the webhook carries that
+ * {@code transaction}, {@code pos_sale}, {@code bank_transaction} — and the webhook carries that
  * thing's token.
  */
 public enum WebhookEvent {
@@ -28,7 +28,9 @@ public enum WebhookEvent {
     TRANSACTION_PAYMENT_CANCELLED("transaction.payment_cancelled"),
     POS_SALE_COMPLETED("pos_sale.completed"),
     POS_SALE_FAILED("pos_sale.failed"),
-    POS_SALE_CANCELLED("pos_sale.cancelled");
+    POS_SALE_ABANDONED("pos_sale.abandoned"),
+    BANK_TRANSACTION_RECEIVED("bank_transaction.received"),
+    BANK_TRANSACTION_SENT("bank_transaction.sent");
 
     private final String value;
 

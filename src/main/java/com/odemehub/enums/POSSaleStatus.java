@@ -16,9 +16,12 @@ public enum POSSaleStatus {
     COMPLETED("completed"),
     /** The money is taken but the receipt is not printed; send the same reference again to print it. */
     UNPRINTED("unprinted"),
-    /** Nothing taken, or stopped partway; send the same reference again, or cancel it. */
+    /** Nothing taken, or stopped partway; send the same reference again, or give up on it. */
     FAILED("failed"),
-    CANCELLED("cancelled");
+    /** Given up on. */
+    ABANDONED("abandoned"),
+    /** Completed, then given back. */
+    REFUNDED("refunded");
 
     private final String value;
 

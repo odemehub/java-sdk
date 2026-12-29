@@ -16,14 +16,14 @@ Maven:
 <dependency>
     <groupId>com.odemehub</groupId>
     <artifactId>java-sdk</artifactId>
-    <version>1.0.10</version>
+    <version>1.0.11</version>
 </dependency>
 ```
 
 Gradle:
 
 ```groovy
-implementation 'com.odemehub:java-sdk:1.0.10'
+implementation 'com.odemehub:java-sdk:1.0.11'
 ```
 
 ## Yapılandırma
@@ -90,7 +90,7 @@ Sabit değer kümeleri `com.odemehub.enums` paketindeki enum'lardır: `Currency`
 | `retrieveBankTransactions` | `POST retrieve-bank-transactions` | `BankTransactionList` |
 | `createPOSSale` | `POST create-pos-sale` | `POSSaleDetails` |
 | `retrievePOSSales` | `POST retrieve-pos-sales` | `POSSaleList` |
-| `cancelPOSSale` | `POST cancel-pos-sale/{token}` | `POSSaleDetails` |
+| `abandonPOSSale` | `POST abandon-pos-sale/{token}` | `POSSaleDetails` |
 | `retrieveProviders` | `POST retrieve-providers` | `ProviderList` |
 | `createPaymentProvider` | `POST create-payment-provider` | `PaymentProviderDetails` |
 | `retrievePaymentProviders` | `POST retrieve-payment-providers` | `PaymentProviderList` |
@@ -531,7 +531,7 @@ import com.odemehub.request.UpdateSubscription;
 client.updateSubscription(UpdateSubscription.builder(token).items(newItems).build());
 
 // İptal: ödenmiş günler yanmaz, iade yapılmaz
-var cancelled = client.updateSubscription(UpdateSubscription.builder(token).status(SubscriptionStatus.CANCELLED).build()).getSubscription();
+var abandoned = client.updateSubscription(UpdateSubscription.builder(token).status(SubscriptionStatus.CANCELLED).build()).getSubscription();
 cancelled.getCancelledAt();
 ```
 
@@ -539,7 +539,7 @@ cancelled.getCancelledAt();
 
 ## Webhook
 
-Sipariş ödendiğinde, link ödemesi alındığında, abonelik durum değiştirdiğinde, API ödemesi bittiğinde, bir ödeme iade ya da iptal edildiğinde ve POS satışı sonuçlandığında geçidin **kendi sunucusu** imzalı bir JSON POST gönderir. Müşteri sekmeyi kapatıp `callbackUrl` / `successUrl` adresinize hiç dönmese de bu bildirim gelir. Adresler kodda verilmez; panelde **Ödeme Ayarları → Webhook** sayfasında tanımlanır. Bir adres birden çok olayı dinleyebilir; **Tüm olaylar** seçilirse her olay o adrese gelir. Aynı olay birden çok adreste seçilirse bildirim her adrese ayrı gider.
+Sipariş ödendiğinde, link ödemesi alındığında, abonelik durum değiştirdiğinde, API ödemesi bittiğinde, bir ödeme iade ya da iptal edildiğinde, POS satışı sonuçlandığında ve banka hesabına para girdiğinde ya da hesaptan çıktığında geçidin **kendi sunucusu** imzalı bir JSON POST gönderir. Müşteri sekmeyi kapatıp `callbackUrl` / `successUrl` adresinize hiç dönmese de bu bildirim gelir. Adresler kodda verilmez; panelde **Ödeme Ayarları → Webhook** sayfasında tanımlanır. Bir adres birden çok olayı dinleyebilir; **Tüm olaylar** seçilirse her olay o adrese gelir. Aynı olay birden çok adreste seçilirse bildirim her adrese ayrı gider.
 
 | Kaynak | Olaylar |
 | --- | --- |
@@ -547,14 +547,18 @@ Sipariş ödendiğinde, link ödemesi alındığında, abonelik durum değiştir
 | Ödeme linki | `payment_link.paid`, `payment_link.payment_refunded`, `payment_link.payment_cancelled` |
 | Abonelik | `subscription.active`, `subscription.past_due`, `subscription.cancelled`, `subscription.ended`, `subscription.completed`, `subscription.payment_refunded`, `subscription.payment_cancelled` |
 | API ödemesi | `transaction.successful`, `transaction.failed`, `transaction.expired`, `transaction.payment_refunded`, `transaction.payment_cancelled` |
-| POS satışı | `pos_sale.completed`, `pos_sale.failed`, `pos_sale.cancelled` |
+| POS satışı | `pos_sale.completed`, `pos_sale.failed`, `pos_sale.abandoned` |
+| Banka hareketi | `bank_transaction.received` (gelen para), `bank_transaction.sent` (giden para) |
 
 Sipariş, link ya da abonelikte alınan ödeme için `transaction.*` gelmez; o kaynağın kendi olayı gelir.
+
+`bank_transaction.*` olayları **Banka Hareketleri** modülünü ister. Geçit hareketi bankadan okuduğunda gelir; her hesap saatte bir okunur. Hesap eklenirken okunan son 7 günün hareketleri için gelmez. Gövde yalnızca hareketin token'ını (`getBankTransactionToken()`) taşır; tutarı ve karşı tarafı `retrieveBankTransactions` verir.
 
 **Webhook nihai sonuç değildir.** Gövde yalnızca kaynağın token'ını (link olaylarında yanında link ödemesinin, para hareketi varsa ödemenin token'ını) taşır; tutar, durum ya da `discount` taşımaz. Kararı, token ile geçide sorduğunuz yanıta göre verin ve yanıtı kendi kaydınızla (referans, tutar, durum) karşılaştırın. Gövdeyi **ham** (`byte[]`) okuyun; bir nesneye çevirip yeniden yazarsanız imza tutmaz.
 
 ```java
 import com.odemehub.exception.SignatureException;
+import com.odemehub.request.RetrieveBankTransactions;
 import com.odemehub.request.RetrieveLinkPayments;
 import com.odemehub.request.RetrieveOrders;
 import com.odemehub.request.RetrievePOSSales;
@@ -593,7 +597,10 @@ public ResponseEntity<Void> webhook(
         var transaction = client.retrievePayments(RetrievePayments.byToken(webhook.getTransactionToken())).getPayments().get(0);
     } else if (webhook.getPosSaleToken() != null) {      // pos_sale.*
         var posSale = client.retrievePOSSales(RetrievePOSSales.byToken(webhook.getPosSaleToken())).getPosSales().get(0);
-        posSale.getStatus();                             // POSSaleStatus.COMPLETED, FAILED, CANCELLED
+        posSale.getStatus();                             // POSSaleStatus.COMPLETED, FAILED, ABANDONED
+    } else if (webhook.getBankTransactionToken() != null) {   // bank_transaction.*
+        var movement = client.retrieveBankTransactions(RetrieveBankTransactions.byToken(webhook.getBankTransactionToken())).getBankTransactions().get(0);
+        movement.getAmount();                            // "22164.96" giren, "-40.00" çıkan
     }
 
     return ResponseEntity.noContent().build();
@@ -798,9 +805,11 @@ for (var movement : page.getBankTransactions()) {
 }
 
 page.getPagination().hasMorePages();   // sonraki sayfa için page(2)
+
+client.retrieveBankTransactions(RetrieveBankTransactions.byToken(movementToken));   // tek hareket
 ```
 
-Hareketler bankadan değil geçidin sakladığı kayıtlardan okunur. Geçit her hesabı saatte bir bankadan çeker, bu yüzden en yeni hareketler bir saate kadar geride olabilir; hesap eklenince son 7 günün hareketleri çekilir. Tarihler çalışma alanınızın saat diliminde, iki uç dahildir. Birden çok hesap verilirse hareketler bankanın tarihine göre iç içe, eskiden yeniye sıralanır. Bu uçlar için webhook yoktur.
+Hareketler bankadan değil geçidin sakladığı kayıtlardan okunur. Geçit her hesabı saatte bir bankadan çeker, bu yüzden en yeni hareketler bir saate kadar geride olabilir; hesap eklenince son 7 günün hareketleri çekilir. Tarihler çalışma alanınızın saat diliminde, iki uç dahildir. Birden çok hesap verilirse hareketler bankanın tarihine göre iç içe, eskiden yeniye sıralanır. Yeni hareketi `bank_transaction.received` ve `bank_transaction.sent` [webhook'ları](#webhook) haber verir; bildirimdeki token `RetrieveBankTransactions.byToken(...)` ile sorulur (hesap ve gün verilmez).
 
 ## POS satışları
 
@@ -827,7 +836,7 @@ var sent = client.createPOSSale(CreatePOSSale.builder()
     .build());
 
 var posSale = sent.getPosSale();
-posSale.getToken();    // satışı bununla sorar ya da iptal edersiniz; saklayın
+posSale.getToken();    // satışı bununla sorar ya da satıştan vazgeçersiniz; saklayın
 posSale.getStatus();   // genelde POSSaleStatus.PENDING
 posSale.getAmount();   // "90.00": kalemlerin toplamı, indirimler düşülmüş
 
@@ -851,37 +860,39 @@ Tutar gönderilmez; satış kalemlerin toplamıdır (adet × birim fiyat − ind
 | `PRINTED` | Fiş basıldı, Shopify siparişi henüz ödendi işaretlenmedi (yalnız Shopify POS) |
 | `COMPLETED` | Ödendi, fiş basıldı |
 | `UNPRINTED` | Para alındı, fiş basılamadı; fişi bastırmak için aynı referansı tekrar gönderin |
-| `FAILED` | Para alınmadı ya da satış yarıda kaldı; tekrar gönderin ya da iptal edin |
-| `CANCELLED` | İptal edildi |
+| `FAILED` | Para alınmadı ya da satış yarıda kaldı; tekrar gönderin ya da vazgeçin |
+| `ABANDONED` | Satıştan vazgeçildi |
+| `REFUNDED` | Tamamlandı, sonra iade edildi |
 
 Aynı referans iki kez çekilmez (zaman aşımı, yeniden deneme):
 
 - Satış sürüyorsa ya da tamamlandıysa aynı satış olduğu gibi döner.
 - Cihazda yarıda kaldıysa (kâğıt bitti, parçalı satışın sıradaki kartı, fiş basılmadı) aynı cihazda kaldığı yerden sürer; gövde öncekiyle aynı olmalıdır, değilse `ValidationException` (422).
-- Geride hiçbir şey bırakmadan başarısız olduysa ya da iptal edildiyse yeni gövde ve cihazla aynı kayıt üzerinde baştan başlar.
-- Cihazda yarım bir belge bıraktıysa `ValidationException` (422) alır; önce `cancelPOSSale` çağırın.
+- Geride hiçbir şey bırakmadan başarısız olduysa ya da satıştan vazgeçildiyse yeni gövde ve cihazla aynı kayıt üzerinde baştan başlar.
+- Cihazda yarım bir belge bıraktıysa `ValidationException` (422) alır; önce `abandonPOSSale` çağırın.
 
 Çalışma alanında cihaz yoksa, cihaz başka bir satışı bekliyorsa (`pos_sale.pos_device_token` alanında) ya da parçaların toplamı tutmuyorsa da `ValidationException` (422) alırsınız.
 
 ```java
-import com.odemehub.request.CancelPOSSale;
+import com.odemehub.request.AbandonPOSSale;
 import com.odemehub.request.RetrievePOSSales;
 
 var page = client.retrievePOSSales(RetrievePOSSales.byReference("SAT-1001"));   // ya da byToken, between, latest
 page.getPosSales().get(0).getReceiptNo();   // fiş numarası; basılmadıysa null
+page.getPosSales().get(0).getScheme();      // ödenen kartın şeması; son dört hanesi getLastFourDigit()
 page.getPosSales().get(0).getErrorCode();   // "ERR_NO_PAPER"; hata yoksa null
 
-var cancelled = client.cancelPOSSale(new CancelPOSSale(token));
-if (!cancelled.getResult().isSuccessful()) {
-    cancelled.getResult().getMessage();   // cihaz adımı reddetti; satış değişmedi
+var abandoned = client.abandonPOSSale(new AbandonPOSSale(token));
+if (!abandoned.getResult().isSuccessful()) {
+    abandoned.getResult().getMessage();   // cihaz adımı reddetti; satış değişmedi
 }
-cancelled.getPosSale().getStatus();       // parçalı satışta FAILED kaldıkça tekrar çağırın; bitince CANCELLED
+abandoned.getPosSale().getStatus();       // parçalı satışta FAILED kaldıkça tekrar çağırın; bitince ABANDONED
 ```
 
-- `cancelPOSSale` yalnız API ile gönderilmiş ve `FAILED` durumundaki satışı iptal eder; diğerleri `ValidationException` (422) alır. Shopify POS satışları Shopify POS'tan iptal edilir. Çalışma alanınızda olmayan token `NotFoundException` (404) alır.
+- `abandonPOSSale` yalnız API ile gönderilmiş ve `FAILED` durumundaki satıştan vazgeçer; diğerleri `ValidationException` (422) alır. Shopify POS satışlarından Shopify POS'ta vazgeçilir. Çalışma alanınızda olmayan token `NotFoundException` (404) alır.
 - Cihazın adımı reddetmesi istisna değildir: `getResult().isSuccessful()` `false` döner, `getResult().getMessage()` nedenini söyler.
 - `retrievePOSSales` diğer sorgular gibidir ve sayfalıdır; Shopify POS satışlarını da listeler. Onlarda `getReference()` `null`, `getShopifyOrder()` doludur (`getId()`, `getName()` "#1001").
-- Webhook olayları `pos_sale.completed`, `pos_sale.failed` ve `pos_sale.cancelled`'dır; API ve Shopify POS satışları için gelir, diğer durumlar bildirim göndermez. Tekrar denenip yine başarısız olan satış için `pos_sale.failed` yeniden gelir. Gövde yalnız `getPosSaleToken()` taşır; durumu `retrievePOSSales` ile sorun.
+- Webhook olayları `pos_sale.completed`, `pos_sale.failed` ve `pos_sale.abandoned`'dır; API ve Shopify POS satışları için gelir, diğer durumlar bildirim göndermez. Tekrar denenip yine başarısız olan satış için `pos_sale.failed` yeniden gelir. Gövde yalnız `getPosSaleToken()` taşır; durumu `retrievePOSSales` ile sorun.
 
 ## İade ve iptal
 
@@ -967,6 +978,19 @@ partner.deleteTeam(new DeleteTeam(team.getSlug()));   // her şeyiyle, geri dön
 - Logo base64 olarak gönderilir (JPG, PNG ya da WEBP; en fazla 2 MB ve 3000 piksel); dönen adres `updateCheckoutDesign`'da `logo` olarak verilmeden hiçbir yerde görünmez.
 - İş ortağı yalnız `api`, `orders`, `subscription`, `payment_links`, `saved_cards`, `bank_transactions` ve `pos` modüllerini açıp kapatabilir; diğerleri `ValidationException` (422) alır, çalışma alanında açıksa olduğu gibi kalır. Sandbox'ta her çalışma alanı bütün modüller açık başlar ve `updateTeamModules` `ForbiddenException` (403) alır.
 - Başka bir iş ortağının ya da var olmayan bir çalışma alanının numarası `NotFoundException` (404) alır.
+
+## 1.0.11'deki değişiklikler
+
+Kırıcı değişiklik (geçitteki adla birlikte):
+
+- **POS satışından vazgeçme:** `cancelPOSSale` artık `abandonPOSSale`, `CancelPOSSale` artık `AbandonPOSSale`; uç `abandon-pos-sale/{token}`. Eski uç geçitten kalktığı için önceki sürümlerdeki çağrı çalışmaz. Durum `POSSaleStatus.CANCELLED` artık `POSSaleStatus.ABANDONED`, olay `pos_sale.cancelled` artık `pos_sale.abandoned` (`WebhookEvent.POS_SALE_ABANDONED`).
+
+Eklenenler:
+
+- **Banka hareketi webhook olayları:** `bank_transaction.received` ve `bank_transaction.sent` (`WebhookEvent.BANK_TRANSACTION_RECEIVED`, `BANK_TRANSACTION_SENT`); `Webhook` hareketin token'ını `getBankTransactionToken()` ile verir.
+- **Tek hareket sorgusu:** `RetrieveBankTransactions.byToken(...)`. Token'la sorulan yanıtta `getCreatedFrom()` ve `getCreatedTo()` `null`.
+- **POS satışında kart:** `POSSale` ve `POSSalePayment`'a `getScheme()` (`CardScheme`) ve `getLastFourDigit()`; cihaz bildirmezse boş.
+- **`POSSaleStatus.REFUNDED` durumu:** tamamlanmış ve sonradan iade edilmiş POS satışı.
 
 ## 1.0.10'daki değişiklikler
 

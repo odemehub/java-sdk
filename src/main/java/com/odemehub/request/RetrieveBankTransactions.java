@@ -5,7 +5,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The movements on one or more bank accounts, named by their tokens, booked
+ * One movement, named by its own token as a {@code bank_transaction.*}
+ * webhook names it ({@code byToken}), or the movements on one or more bank
+ * accounts, named by their tokens, booked
  * between two days as {@code YYYY-MM-DD} in the team's own timezone, both
  * ends included and at most seven days apart; the last seven up to today
  * when none are given. The days are the bank's: the day it booked the
@@ -15,18 +17,38 @@ import java.util.Map;
  */
 public final class RetrieveBankTransactions extends Message {
 
+    private final String token;
     private final List<String> bankAccountTokens;
     private final String createdFrom;
     private final String createdTo;
     private final Integer page;
     private final Integer perPage;
 
+    private RetrieveBankTransactions(String token) {
+        this.token = Fields.required(token, "token");
+        this.bankAccountTokens = null;
+        this.createdFrom = null;
+        this.createdTo = null;
+        this.page = null;
+        this.perPage = null;
+    }
+
     private RetrieveBankTransactions(Builder builder) {
+        this.token = null;
         this.bankAccountTokens = List.copyOf(Fields.required(builder.bankAccountTokens, "bankAccountTokens"));
         this.createdFrom = builder.createdFrom;
         this.createdTo = builder.createdTo;
         this.page = builder.page;
         this.perPage = builder.perPage;
+    }
+
+    /**
+     * The one movement with this token.
+     *
+     * @param token The movement's own token in the gateway.
+     */
+    public static RetrieveBankTransactions byToken(String token) {
+        return new RetrieveBankTransactions(token);
     }
 
     /**
@@ -48,6 +70,7 @@ public final class RetrieveBankTransactions extends Message {
     @Override
     public Map<String, Object> toBody() {
         return Fields.said(
+            "token", token,
             "bank_account_tokens", bankAccountTokens,
             "created_from", createdFrom,
             "created_to", createdTo,

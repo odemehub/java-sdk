@@ -21,7 +21,7 @@ import java.util.Map;
  * never charges the customer twice: a sale still running or done comes back
  * as it is; one that stopped partway on its device carries on there, and has
  * to be sent the same as before; one that failed leaving nothing behind, or
- * was cancelled, starts over with what is sent now.
+ * was given up on, starts over with what is sent now.
  */
 public final class CreatePOSSale extends Message {
 

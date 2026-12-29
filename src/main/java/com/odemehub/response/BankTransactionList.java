@@ -7,7 +7,8 @@ import java.util.List;
  * A page of the movements on the accounts asked after, oldest first, the
  * movements of every account woven together by when the bank booked them;
  * an empty one when nothing matched. The days are the ones the gateway used:
- * the ones asked for, or the last seven when none were.
+ * the ones asked for, or the last seven when none were; null for a
+ * movement asked after by its token.
  */
 public final class BankTransactionList {
 

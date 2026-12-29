@@ -3,8 +3,8 @@ package com.odemehub.response;
 import com.fasterxml.jackson.databind.JsonNode;
 
 /**
- * The answer about one POS sale: sent just now, or cancelled. A step the
- * device turned down on a cancellation is not thrown: the result says why,
+ * The answer about one POS sale: sent just now, or given up on. A step the
+ * device turned down on the way is not thrown: the result says why,
  * and the sale is as it was.
  */
 public final class POSSaleDetails {

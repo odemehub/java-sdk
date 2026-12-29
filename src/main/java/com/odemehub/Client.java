@@ -252,8 +252,9 @@ public final class Client {
     }
 
     /**
-     * The movements on the team's bank accounts, a page at a time, oldest
-     * first. They are read from what the gateway keeps, not from the bank;
+     * One bank movement by its token, as a {@code bank_transaction.*}
+     * webhook names it, or the movements on the team's bank accounts, a page
+     * at a time, oldest first. They are read from what the gateway keeps, not from the bank;
      * the gateway reads every account at the bank once an hour, so the
      * latest movements may be up to an hour behind.
      */
@@ -288,7 +289,7 @@ public final class Client {
      * being thrown, and the sale is as it was. A split sale gives its cards
      * back one call at a time: call again while it is still {@code failed}.
      */
-    public com.odemehub.response.POSSaleDetails cancelPOSSale(com.odemehub.request.CancelPOSSale posSale) {
+    public com.odemehub.response.POSSaleDetails abandonPOSSale(com.odemehub.request.AbandonPOSSale posSale) {
         return com.odemehub.response.POSSaleDetails.fromBody(send(posSale));
     }
 
